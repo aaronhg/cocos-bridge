@@ -1,0 +1,42 @@
+{
+  "package_version": 2,
+  "name": "cocos-bridge",
+  "version": "0.1.0",
+  "title": "i18n:cocos-bridge.ext_title",
+  "description": "i18n:cocos-bridge.ext_desc",
+  "author": "cocos-bridge",
+  "license": "MIT",
+  "editor": ">=3.5.0",
+  "main": "./main.js",
+  "contributions": {
+    "menu": [
+      {
+        "path": "i18n:menu.panel/Bridge",
+        "label": "i18n:cocos-bridge.menu_start",
+        "message": "bridge-start"
+      },
+      {
+        "path": "i18n:menu.panel/Bridge",
+        "label": "i18n:cocos-bridge.menu_stop",
+        "message": "bridge-stop"
+      }
+    ],
+    "messages": {
+      "bridge-start": {
+        "methods": [
+          "start"
+        ]
+      },
+      "bridge-stop": {
+        "methods": [
+          "stop"
+        ]
+      },
+      "bridge-status": {
+        "methods": [
+          "status"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+node_modules/
+.DS_Store
+
+# per-project switch, written by install.sh into the TARGET project (not here)
+cocos-bridge.json
