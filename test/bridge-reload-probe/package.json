@@ -1,0 +1,20 @@
+{
+  "package_version": 2,
+  "name": "bridge-reload-probe",
+  "version": "1.0.0",
+  "description": "Test fixture for cocos-bridge /reload-extension. Not for real use.",
+  "main": "./main.js",
+  "editor": ">=3.5.0",
+  "panels": {
+    "default": {
+      "title": "bridge-reload-probe",
+      "type": "dockable",
+      "main": "./panel.js"
+    }
+  },
+  "contributions": {
+    "scene": {
+      "script": "./scene.js"
+    }
+  }
+}

@@ -26,38 +26,43 @@
 #
 set -euo pipefail
 
-SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" # this checkout IS the extension
+unset CDPATH # with it, `cd` may print the folder too
+SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)" # this checkout IS the extension; -P: may be run through its own link
 HOME_DIR="$HOME/.CocosCreator"
 COCOS_DIR="${COCOS_DIR:-/Applications/Cocos/Creator}"
 
 [ -f "$SRC/package.json" ] || { echo "✗ $SRC/package.json not found — run this from inside the cocos-bridge checkout" >&2; exit 1; }
 
-# Replace whatever is at $1 (stale symlink, or a real copy from an older install)
-# with a link to this checkout.
-link_ext() {
-    rm -rf "$1"
-    mkdir -p "$(dirname "$1")"
-    ln -sfn "$SRC" "$1"
-    echo "    $1"
+# May $1 be replaced? Nothing there, a link (only the link goes), or an installed copy: not a git checkout,
+# and this checkout is not in it.
+replaceable() {
+  [ ! -e "$1" ] || [ -L "$1" ] || { [ ! -e "$1/.git" ] && grep -qs '"name": "cocos-bridge"' "$1/package.json" && [[ "$SRC/" != "$(cd "$1" && pwd -P)/"* ]]; } ||
+    { echo "✗ $1 is not an installed copy of the bridge, or this checkout is in it — move it away first" >&2; exit 1; }
 }
 
-echo "[1/2] Linking the legacy global dir (editor < 3.8)…"
-link_ext "$HOME_DIR/extensions/cocos-bridge"
-
-echo "[2/2] Linking per-version dirs (editor >= 3.8)…"
-found=0
+# Every place a link goes: the legacy global dir (editor < 3.8), and one per editor >= 3.8.
+DESTS=("$HOME_DIR/extensions/cocos-bridge")
 for dir in "$COCOS_DIR"/*/; do
     [ -d "$dir" ] || continue
     ver="$(basename "$dir")"
-    # only x.y[.z] dirs, and only 3.8+ — older editors read the legacy path above
+    # only x.y… dirs, and only 3.8+ — older editors read the legacy path above
     case "$ver" in [0-9]*.[0-9]*) ;; *) continue ;; esac
-    major="${ver%%.*}"; rest="${ver#*.}"; minor="${rest%%.*}"
+    major="${ver%%.*}"; rest="${ver#*.}"
+    major="${major%%[!0-9]*}"; minor="${rest%%[!0-9]*}" # digits only: 3.8-beta is 3 and 8
     if [ "$major" -gt 3 ] || { [ "$major" -eq 3 ] && [ "$minor" -ge 8 ]; }; then
-        link_ext "$HOME_DIR/builtin-extensions/$ver/cocos-bridge"
-        found=$((found + 1))
+        DESTS+=("$HOME_DIR/builtin-extensions/$ver/cocos-bridge")
     fi
 done
-[ "$found" -gt 0 ] || echo "    (no 3.8+ editor found under $COCOS_DIR — set COCOS_DIR if yours lives elsewhere)"
+for dest in "${DESTS[@]}"; do replaceable "$dest"; done # all of them, before the first change
+
+echo "Linking…"
+for dest in "${DESTS[@]}"; do
+    rm -rf "${dest:?}" # no slash after it: of a link, only the link goes
+    mkdir -p "$(dirname "$dest")"
+    ln -s "$SRC" "$dest"
+    echo "    $dest"
+done
+[ "${#DESTS[@]}" -gt 1 ] || echo "    (no 3.8+ editor found under $COCOS_DIR — set COCOS_DIR if yours lives elsewhere)"
 
 # The GLOBAL cocos-bridge.json. Its presence is what auto-starts the bridge in
 # every project this editor opens; a single project can opt out with its own
@@ -65,7 +70,6 @@ done
 if [ -f "$HOME_DIR/cocos-bridge.json" ]; then
     echo "    (kept existing $HOME_DIR/cocos-bridge.json)"
 else
-    mkdir -p "$HOME_DIR"
     cp "$SRC/cocos-bridge.default.json" "$HOME_DIR/cocos-bridge.json"
     echo "    wrote $HOME_DIR/cocos-bridge.json — the bridge auto-starts in every project"
 fi

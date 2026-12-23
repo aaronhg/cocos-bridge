@@ -8,6 +8,11 @@
   "license": "MIT",
   "editor": ">=3.5.0",
   "main": "./main.js",
+  "scripts": {
+    "test": "node --test --test-force-exit --test-timeout=20000 test/*.test.mjs",
+    "lint": "eslint --max-warnings 0 .",
+    "check": "npm run lint && npm test"
+  },
   "contributions": {
     "menu": [
       {
@@ -38,5 +43,10 @@
         ]
       }
     }
+  },
+  "devDependencies": {
+    "eslint": "^10.17.0",
+    "eslint-plugin-es-x": "^9.7.0",
+    "eslint-plugin-n": "^18.6.0"
   }
 }
